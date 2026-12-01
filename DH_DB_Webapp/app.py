@@ -1687,7 +1687,8 @@ def membership_eligibility_export_csv():
 
 	year = request.args.get('year') or str(datetime.datetime.now(TIMEZONE).year)
 	members = database.get_membership_eligibility_report(year)
-	output = io.StringIO()
+	output = io.StringIO(newline='')
+	output.write('\ufeff')
 	writer = csv.writer(output)
 	writer.writerow([
 		'Badge Number', 'Last Name', 'First Name', 'Email', 'Membership Type',
@@ -1706,7 +1707,7 @@ def membership_eligibility_export_csv():
 		])
 
 	response = make_response(output.getvalue())
-	response.headers['Content-Type'] = 'text/csv'
+	response.headers['Content-Type'] = 'text/csv; charset=utf-8'
 	response.headers['Content-Disposition'] = f'attachment; filename=membership_eligibility_{year}.csv'
 	return response
 
@@ -1729,7 +1730,8 @@ def membership_eligibility_mail_merge_csv():
 		members = [member for member in members if not member['eligible']]
 	members = [member for member in members if (member['email'] or '').strip()]
 
-	output = io.StringIO()
+	output = io.StringIO(newline='')
+	output.write('\ufeff')
 	writer = csv.writer(output)
 	writer.writerow(['First Name', 'Last Name', 'Email'])
 	for member in members:
@@ -1740,7 +1742,7 @@ def membership_eligibility_mail_merge_csv():
 		])
 
 	response = make_response(output.getvalue())
-	response.headers['Content-Type'] = 'text/csv'
+	response.headers['Content-Type'] = 'text/csv; charset=utf-8'
 	response.headers['Content-Disposition'] = f'attachment; filename=mail_merge_{eligibility}_{int(year) + 1}.csv'
 	return response
 
