@@ -1678,6 +1678,72 @@ def membership_eligibility_report():
 		pending_applications=get_pending_application_count(),
 	)
 
+@app.route('/membership_eligibility_export_csv')
+@login_required
+@admin_required
+def membership_eligibility_export_csv():
+	import csv
+	import io
+
+	year = request.args.get('year') or str(datetime.datetime.now(TIMEZONE).year)
+	members = database.get_membership_eligibility_report(year)
+	output = io.StringIO()
+	writer = csv.writer(output)
+	writer.writerow([
+		'Badge Number', 'Last Name', 'First Name', 'Email', 'Membership Type',
+		'Meetings Counted', 'Work Hours', f'Eligible for Active Membership in {int(year) + 1}',
+	])
+	for member in members:
+		writer.writerow([
+			member['badge_number'],
+			member['last_name'],
+			member['first_name'],
+			member['email'] or '',
+			member['membership_type'],
+			member['meetings_attended'],
+			member['work_hours'],
+			'Eligible' if member['eligible'] else 'Not eligible',
+		])
+
+	response = make_response(output.getvalue())
+	response.headers['Content-Type'] = 'text/csv'
+	response.headers['Content-Disposition'] = f'attachment; filename=membership_eligibility_{year}.csv'
+	return response
+
+@app.route('/membership_eligibility_mail_merge_csv')
+@login_required
+@admin_required
+def membership_eligibility_mail_merge_csv():
+	import csv
+	import io
+
+	year = request.args.get('year') or str(datetime.datetime.now(TIMEZONE).year)
+	eligibility = request.args.get('eligibility', 'eligible')
+	if eligibility not in {'eligible', 'not_eligible', 'all'}:
+		eligibility = 'eligible'
+
+	members = database.get_membership_eligibility_report(year)
+	if eligibility == 'eligible':
+		members = [member for member in members if member['eligible']]
+	elif eligibility == 'not_eligible':
+		members = [member for member in members if not member['eligible']]
+	members = [member for member in members if (member['email'] or '').strip()]
+
+	output = io.StringIO()
+	writer = csv.writer(output)
+	writer.writerow(['First Name', 'Last Name', 'Email'])
+	for member in members:
+		writer.writerow([
+			member['first_name'],
+			member['last_name'],
+			member['email'].strip(),
+		])
+
+	response = make_response(output.getvalue())
+	response.headers['Content-Type'] = 'text/csv'
+	response.headers['Content-Disposition'] = f'attachment; filename=mail_merge_{eligibility}_{int(year) + 1}.csv'
+	return response
+
 @app.route('/qualifications_report')
 @login_required
 @admin_required

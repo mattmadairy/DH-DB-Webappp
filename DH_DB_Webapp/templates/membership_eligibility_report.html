@@ -14,9 +14,11 @@
         h2 { margin-bottom: 24px; font-size: 1.4em; }
         .report { max-width: 1100px; margin: 0 auto; padding: 24px; border-radius: 6px; background: #f5f5f5; color: #222; }
         .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
-        .controls form { display: flex; align-items: center; gap: 8px; }
+        .controls form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
         select, button { padding: 7px 10px; border: 1px solid #384839; border-radius: 4px; background: #fff; color: #222; font: inherit; }
         button { cursor: pointer; }
+        .export-button { padding: 7px 10px; border: 1px solid #176b36; border-radius: 4px; background: #176b36; color: #fff; text-decoration: none; }
+        .sort-button { padding: 0; border: 0; background: transparent; font-weight: bold; }
         .summary { margin: 0 0 14px; color: #384839; }
         .table-wrap { overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; }
@@ -61,19 +63,31 @@
                         {% endfor %}
                     </select>
                 </form>
+                <a class="export-button" href="{{ url_for('membership_eligibility_export_csv', year=selected_year) }}">Export CSV</a>
+                <form method="get" action="{{ url_for('membership_eligibility_mail_merge_csv') }}">
+                    <input type="hidden" name="year" value="{{ selected_year }}">
+                    <label for="mail-merge-eligibility">Mail merge:</label>
+                    <select id="mail-merge-eligibility" name="eligibility">
+                        <option value="eligible">Eligible only</option>
+                        <option value="not_eligible">Not eligible only</option>
+                        <option value="all">All members</option>
+                    </select>
+                    <button class="export-button" type="submit">Export mail merge CSV</button>
+                </form>
                 <button type="button" onclick="window.print()">Print report</button>
             </div>
             <p class="summary">Activity year: {{ selected_year }}. Eligible: {{ members|selectattr('eligible')|list|length }} of {{ members|length }} Active and Associate members. Eligibility requires 3 attended or exempt meetings and 6 work hours during the activity year.</p>
+            <p class="summary">Mail merge exports include only members with an email address.</p>
             <div class="table-wrap">
-                <table>
+                <table id="eligibilityTable">
                     <thead>
                         <tr>
-                            <th class="number">Badge #</th>
-                            <th>Name</th>
-                            <th>Membership</th>
-                            <th class="number">Meetings</th>
-                            <th class="number">Work hours</th>
-                            <th>Next year</th>
+                            <th scope="col" class="number" aria-sort="none"><button type="button" class="sort-button" onclick="sortEligibilityTable(0, true)">Badge # <span aria-hidden="true"></span></button></th>
+                            <th scope="col" aria-sort="none"><button type="button" class="sort-button" onclick="sortEligibilityTable(1)">Name <span aria-hidden="true"></span></button></th>
+                            <th scope="col" aria-sort="none"><button type="button" class="sort-button" onclick="sortEligibilityTable(2)">Membership <span aria-hidden="true"></span></button></th>
+                            <th scope="col" class="number" aria-sort="none"><button type="button" class="sort-button" onclick="sortEligibilityTable(3, true)">Meetings <span aria-hidden="true"></span></button></th>
+                            <th scope="col" class="number" aria-sort="none"><button type="button" class="sort-button" onclick="sortEligibilityTable(4, true)">Work hours <span aria-hidden="true"></span></button></th>
+                            <th scope="col" aria-sort="none"><button type="button" class="sort-button" onclick="sortEligibilityTable(5)">Next year <span aria-hidden="true"></span></button></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -94,5 +108,39 @@
             </div>
         </section>
     </main>
+    <script>
+        let sortedColumn = -1;
+        let sortDirection = 1;
+
+        function sortEligibilityTable(columnIndex, numeric = false) {
+            const table = document.getElementById('eligibilityTable');
+            const tableBody = table.tBodies[0];
+            const rows = Array.from(tableBody.rows).filter(row => row.cells.length === 6);
+
+            if (sortedColumn === columnIndex) {
+                sortDirection *= -1;
+            } else {
+                sortedColumn = columnIndex;
+                sortDirection = 1;
+            }
+
+            rows.sort((leftRow, rightRow) => {
+                const left = leftRow.cells[columnIndex].textContent.trim();
+                const right = rightRow.cells[columnIndex].textContent.trim();
+                if (numeric) {
+                    return (parseFloat(left) - parseFloat(right)) * sortDirection;
+                }
+                return left.localeCompare(right, undefined, { numeric: true, sensitivity: 'base' }) * sortDirection;
+            });
+            rows.forEach(row => tableBody.appendChild(row));
+
+            Array.from(table.tHead.rows[0].cells).forEach((header, index) => {
+                const active = index === columnIndex;
+                header.setAttribute('aria-sort', active ? (sortDirection === 1 ? 'ascending' : 'descending') : 'none');
+                const indicator = header.querySelector('span');
+                indicator.textContent = active ? (sortDirection === 1 ? '▲' : '▼') : '';
+            });
+        }
+    </script>
 </body>
 </html>

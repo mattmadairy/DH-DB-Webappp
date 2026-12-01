@@ -103,7 +103,7 @@ def get_membership_eligibility_report(year):
         conn = get_connection()
         c = conn.cursor()
         c.execute("""
-                SELECT m.id, m.badge_number, m.first_name, m.last_name, m.membership_type,
+                SELECT m.id, m.badge_number, m.first_name, m.last_name, m.email, m.membership_type,
                              (SELECT COUNT(*)
                                 FROM meeting_attendance a
                                 WHERE a.member_id = m.id
