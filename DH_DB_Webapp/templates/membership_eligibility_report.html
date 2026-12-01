@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Active Membership Eligibility</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='Main_Logo-removebg-preview.png') }}">
+    <style>
+        body { margin: 0; background: #384839; color: #f5f5f5; font-family: Arial, Helvetica, sans-serif; }
+        .side-menu { position: fixed; inset: 0 auto 0 0; width: 210px; padding: 24px 16px; box-sizing: border-box; background: #2c332b; }
+        .side-menu img { display: block; height: 100px; margin: 0 auto 24px; }
+        .side-menu a { display: block; margin-bottom: 8px; padding: 10px 8px; border: 1px solid #536154; border-radius: 4px; background: #eaeaea; color: #384839; text-align: center; text-decoration: none; }
+        .main-content { margin-left: 210px; padding: 28px; }
+        h1, h2 { margin: 0 0 12px; text-align: center; }
+        h1 { font-size: 2em; }
+        h2 { margin-bottom: 24px; font-size: 1.4em; }
+        .report { max-width: 1100px; margin: 0 auto; padding: 24px; border-radius: 6px; background: #f5f5f5; color: #222; }
+        .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+        .controls form { display: flex; align-items: center; gap: 8px; }
+        select, button { padding: 7px 10px; border: 1px solid #384839; border-radius: 4px; background: #fff; color: #222; font: inherit; }
+        button { cursor: pointer; }
+        .summary { margin: 0 0 14px; color: #384839; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px 8px; border: 1px solid #384839; text-align: left; }
+        th { background: #eaeaea; }
+        td.number, th.number { text-align: center; white-space: nowrap; }
+        .eligible { color: #176b36; font-weight: bold; }
+        .not-eligible { color: #a12622; font-weight: bold; }
+        @media (max-width: 720px) {
+            .side-menu { position: static; width: auto; padding: 12px; }
+            .side-menu img { height: 68px; margin-bottom: 12px; }
+            .main-content { margin-left: 0; padding: 16px 10px; }
+            .report { padding: 14px; }
+            h1 { font-size: 1.6em; }
+        }
+        @media print {
+            body { background: #fff; color: #000; }
+            .side-menu, .controls button, .controls form { display: none; }
+            .main-content { margin: 0; padding: 0; }
+            .report { max-width: none; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="side-menu" aria-label="Admin navigation">
+        <img src="{{ url_for('static', filename='Main_Logo-removebg-preview.png') }}" alt="Dug Hill Rod & Gun Club">
+        <a href="{{ url_for('admin_dashboard') }}">Admin Home</a>
+        <a href="{{ url_for('work_hours_report') }}">Work Hours</a>
+        <a href="{{ url_for('meeting_attendance_report') }}">Meeting Attendance</a>
+        <a href="{{ url_for('membership_eligibility_report') }}">Active Membership Eligibility</a>
+    </nav>
+    <main class="main-content">
+        <h1>Dug Hill Rod & Gun Club</h1>
+        <h2>Active Membership Eligibility for {{ selected_year|int + 1 }}</h2>
+        <section class="report">
+            <div class="controls">
+                <form method="get" action="{{ url_for('membership_eligibility_report') }}">
+                    <label for="year">Activity year:</label>
+                    <select id="year" name="year" onchange="this.form.submit()">
+                        {% for year in years %}
+                        <option value="{{ year }}" {% if selected_year == year %}selected{% endif %}>{{ year }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+                <button type="button" onclick="window.print()">Print report</button>
+            </div>
+            <p class="summary">Activity year: {{ selected_year }}. Eligible: {{ members|selectattr('eligible')|list|length }} of {{ members|length }} Active and Associate members. Eligibility requires 3 attended or exempt meetings and 6 work hours during the activity year.</p>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th class="number">Badge #</th>
+                            <th>Name</th>
+                            <th>Membership</th>
+                            <th class="number">Meetings</th>
+                            <th class="number">Work hours</th>
+                            <th>Next year</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for member in members %}
+                        <tr>
+                            <td class="number">{{ member.badge_number }}</td>
+                            <td>{{ member.last_name }}, {{ member.first_name }}</td>
+                            <td>{{ member.membership_type }}</td>
+                            <td class="number">{{ member.meetings_attended }} / 3</td>
+                            <td class="number">{{ member.work_hours|round(1) }} / 6</td>
+                            <td class="{{ 'eligible' if member.eligible else 'not-eligible' }}">{{ 'Eligible' if member.eligible else 'Not eligible' }}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" style="text-align:center;">No Active or Associate members found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

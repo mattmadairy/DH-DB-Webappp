@@ -1661,6 +1661,23 @@ def work_hours_report():
 	pending_applications = get_pending_application_count()
 	return render_template('work_hours_report.html', work_hours=work_hours, years=years, selected_year=year, membership_type=membership_type, member_counts=member_counts, now=now, active_page='work_hours_report', member_stats=member_stats, pending_applications=pending_applications)
 
+@app.route('/membership_eligibility_report')
+@login_required
+@admin_required
+def membership_eligibility_report():
+	year = request.args.get('year') or str(datetime.datetime.now(TIMEZONE).year)
+	years = sorted(set(database.get_meeting_years() + database.get_work_hours_years() + [year]), reverse=True)
+	members = database.get_membership_eligibility_report(year)
+	return render_template(
+		'membership_eligibility_report.html',
+		members=members,
+		years=years,
+		selected_year=year,
+		active_page='membership_eligibility_report',
+		member_stats=get_member_stats(),
+		pending_applications=get_pending_application_count(),
+	)
+
 @app.route('/qualifications_report')
 @login_required
 @admin_required

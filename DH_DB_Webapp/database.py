@@ -98,6 +98,32 @@ def get_work_hours_report(start_date=None, end_date=None, membership_type=None):
     rows = c.fetchall()
     conn.close()
     return rows
+
+def get_membership_eligibility_report(year):
+        conn = get_connection()
+        c = conn.cursor()
+        c.execute("""
+                SELECT m.id, m.badge_number, m.first_name, m.last_name, m.membership_type,
+                             (SELECT COUNT(*)
+                                FROM meeting_attendance a
+                                WHERE a.member_id = m.id
+                                    AND LOWER(TRIM(a.status)) IN ('attended', 'exempt')
+                                    AND strftime('%Y', a.meeting_date) = ?) AS meetings_attended,
+                             (SELECT COALESCE(SUM(w.hours), 0)
+                                FROM work_hours w
+                                WHERE w.member_id = m.id
+                                    AND strftime('%Y', w.date) = ?) AS work_hours
+                FROM members m
+                WHERE m.deleted = 0
+                    AND LOWER(TRIM(COALESCE(m.membership_type, ''))) IN ('active', 'associate')
+                ORDER BY CAST(m.badge_number AS INTEGER), m.last_name, m.first_name
+        """, (year, year))
+        members = [dict(row) for row in c.fetchall()]
+        conn.close()
+        for member in members:
+                member['eligible'] = member['meetings_attended'] >= 3 and member['work_hours'] >= 6
+        return members
+
 def get_dues_years():
     conn = get_connection()
     c = conn.cursor()
