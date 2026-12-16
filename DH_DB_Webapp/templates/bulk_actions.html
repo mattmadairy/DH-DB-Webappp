@@ -986,7 +986,11 @@
         .then(data => {
             console.log('Response data:', data);
             if (data.success) {
-                alert('Successfully added meeting attendance for ' + data.count + ' member(s)');
+                var message = 'Added meeting attendance for ' + data.count + ' member(s)';
+                if (data.skipped_count) {
+                    message += '. Skipped ' + data.skipped_count + ' member(s) already recorded for that date';
+                }
+                alert(message);
                 closeModal('bulkMeetingAttendanceModal');
                 document.getElementById('bulkMeetingAttendanceForm').reset();
                 selectedMeetingAttendanceMemberIds = [];

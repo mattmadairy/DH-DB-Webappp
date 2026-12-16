@@ -1998,7 +1998,10 @@ def member_dashboard():
 	work_hours = database.get_work_hours_by_member_and_year(member['id'], selected_work_year) if member else []
 	total_work_hours = sum(wh['hours'] for wh in work_hours) if work_hours else 0
 	attendance = database.get_meeting_attendance_by_member_and_year(member['id'], selected_meeting_year) if member else []
-	total_meetings = sum(1 for att in attendance if att['status'] in ['Attended', 'Exempt']) if attendance else 0
+	total_meetings = len({
+		att['meeting_date'] for att in attendance
+		if att['status'] in ['Attended', 'Exempt']
+	}) if attendance else 0
 	
 	# Get committee memberships
 	committees = []
@@ -2626,7 +2629,10 @@ def member_details(member_id):
 			committees[cname] = 1
 			committee_roles[cname] = row['role']
 
-	total_meetings = sum(1 for att in attendance if att['status'] in ['Attended', 'Exempt'])
+	total_meetings = len({
+		att['meeting_date'] for att in attendance
+		if att['status'] in ['Attended', 'Exempt']
+	})
 	activity_display_names = {
 		'general_maintenance': 'General Maintenance',
 		'event_setup': 'Event Setup',
@@ -3004,18 +3010,21 @@ def bulk_add_meeting_attendance():
 			return jsonify({'success': False, 'message': 'Invalid status. Must be one of: ' + ', '.join(valid_statuses)}), 400
 		
 		success_count = 0
+		skipped_count = 0
 		errors = []
 		for member_id in member_ids:
 			try:
-				database.add_meeting_attendance(int(member_id), date, status)
-				success_count += 1
+				if database.add_meeting_attendance(int(member_id), date, status):
+					success_count += 1
+				else:
+					skipped_count += 1
 			except Exception as e:
 				error_msg = f"Member {member_id}: {str(e)}"
 				app.logger.warning(error_msg)
 				errors.append(error_msg)
 				continue
 		
-		response = {'success': True, 'count': success_count}
+		response = {'success': True, 'count': success_count, 'skipped_count': skipped_count}
 		if errors:
 			response['errors'] = errors
 		

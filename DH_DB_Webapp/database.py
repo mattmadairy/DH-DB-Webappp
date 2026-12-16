@@ -19,7 +19,7 @@ def get_meeting_attendance_report(year=None, month=None):
     if month == 'all':
         query = '''
             SELECT m.badge_number, m.first_name, m.last_name,
-                   COUNT(CASE WHEN a.status IN ('Attended', 'Exempt') THEN 1 END) as total_meetings
+                   COUNT(DISTINCT CASE WHEN a.status IN ('Attended', 'Exempt') THEN a.meeting_date END) as total_meetings
             FROM members m
             LEFT JOIN meeting_attendance a ON m.id = a.member_id
             WHERE m.deleted = 0
@@ -104,7 +104,7 @@ def get_membership_eligibility_report(year):
         c = conn.cursor()
         c.execute("""
                 SELECT m.id, m.badge_number, m.first_name, m.last_name, m.email, m.membership_type,
-                             (SELECT COUNT(*)
+                             (SELECT COUNT(DISTINCT a.meeting_date)
                                 FROM meeting_attendance a
                                 WHERE a.member_id = m.id
                                     AND LOWER(TRIM(a.status)) IN ('attended', 'exempt')
@@ -847,9 +847,18 @@ def delete_member_permanently(member_id):
 def add_meeting_attendance(member_id, date, status):
     conn = get_connection()
     c = conn.cursor()
-    c.execute("INSERT INTO meeting_attendance (member_id, meeting_date, status) VALUES (?, ?, ?)", (member_id, date, status))
+    c.execute("""
+        INSERT INTO meeting_attendance (member_id, meeting_date, status)
+        SELECT ?, ?, ?
+        WHERE NOT EXISTS (
+            SELECT 1 FROM meeting_attendance
+            WHERE member_id = ? AND meeting_date = ?
+        )
+    """, (member_id, date, status, member_id, date))
+    inserted = c.rowcount == 1
     conn.commit()
     conn.close()
+    return inserted
 
 def get_meeting_attendance_by_id(att_id):
     conn = get_connection()
