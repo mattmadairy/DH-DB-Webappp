@@ -1,6 +1,13 @@
 {
     "python-envs.defaultEnvManager": "ms-python.python:system",
-    "python-envs.pythonProjects": [],
+    "python.defaultInterpreterPath": "${workspaceFolder}/DH_DB_Webapp/.venv/bin/python",
+    "python-envs.pythonProjects": [
+        {
+            "path": "DH_DB_Webapp",
+            "envManager": "ms-python.python:venv",
+            "packageManager": "ms-python.python:pip"
+        }
+    ],
     "chat.tools.terminal.autoApprove": {
         "/^cd \"c:\\\\Users\\\\Matt\\\\VS CODE REPO'S\\\\DH-DB-Webappp\\\\DH_DB_Webapp\" ; python -c \"import app; print\\('App imports successfully'\\)\"$/": {
             "approve": true,

@@ -967,6 +967,15 @@ def update_user_active_status(user_id, is_active):
     conn.commit()
     conn.close()
 
+def get_all_users():
+    """Get all user accounts"""
+    conn = get_connection()
+    c = conn.cursor()
+    c.execute("SELECT * FROM users ORDER BY username")
+    users = c.fetchall()
+    conn.close()
+    return users
+
 def get_user_by_username(username):
     """Get user by username"""
     conn = get_connection()
