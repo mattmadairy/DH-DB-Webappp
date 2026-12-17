@@ -127,12 +127,15 @@ def get_membership_eligibility_report(year):
 def get_dues_years():
     conn = get_connection()
     c = conn.cursor()
-    c.execute("SELECT DISTINCT strftime('%Y', payment_date) as year FROM dues ORDER BY year DESC")
+    c.execute("SELECT DISTINCT year FROM dues WHERE year IS NOT NULL AND TRIM(year) != ''")
     years = [row['year'] for row in c.fetchall() if row['year']]
     conn.close()
-    # Always include 2026 if not already in the list
+    # Keep 2026 available and enable the next dues year.
     if '2026' not in years:
         years.insert(0, '2026')
+    if '2027' not in years:
+        years.insert(0, '2027')
+    years = sorted(set(years), key=lambda year: int(year) if str(year).isdigit() else -1, reverse=True)
     return years
 
 def get_all_dues_by_year(year=None):
